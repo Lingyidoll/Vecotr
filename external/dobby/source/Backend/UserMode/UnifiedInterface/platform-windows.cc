@@ -72,6 +72,12 @@ bool OSMemory::SetPermission(void *address, int size, MemoryPermission access) {
   return VirtualProtect(address, size, prot, &oldProtect);
 }
 
+void OSMemory::SetVmaName(void *address, size_t size, const char *name) {
+  (void)address;
+  (void)size;
+  (void)name;
+}
+
 // =====
 
 void OSPrint::Print(const char *format, ...) {

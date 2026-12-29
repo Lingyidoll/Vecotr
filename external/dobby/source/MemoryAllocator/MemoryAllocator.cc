@@ -26,6 +26,7 @@ CodeMemoryArena *MemoryAllocator::allocateCodeMemoryArena(uint32_t size) {
   uint32_t arena_size = size;
   auto arena_addr = OSMemory::Allocate(arena_size, kNoAccess);
   OSMemory::SetPermission(arena_addr, arena_size, kReadExecute);
+  OSMemory::SetVmaName((void *)arena_addr, (size_t)arena_size, "lingyi-vector");
 
   auto result = new CodeMemoryArena((addr_t)arena_addr, (size_t)arena_size);
   code_arenas.push_back(result);

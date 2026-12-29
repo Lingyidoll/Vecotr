@@ -174,6 +174,9 @@ MemBlock *NearMemoryAllocator::allocateNearBlockFromUnusedRegion(uint32_t size, 
       default_allocator->data_arenas.push_back(arena);
     }
     OSMemory::SetPermission((void *)arena->addr, arena->size, executable ? kReadExecute : kReadWrite);
+    if (executable) {
+      OSMemory::SetVmaName((void *)arena->addr, (size_t)arena->size, "lingyi-vector");
+    }
     return arena;
   };
 

@@ -18,6 +18,10 @@
 #include <sys/types.h>
 #include <sys/syscall.h>
 
+#if defined(__linux__) || defined(__ANDROID__)
+#include <sys/prctl.h>
+#endif
+
 #if defined(__APPLE__) || defined(__DragonFly__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
 #include <sys/sysctl.h> // NOLINT, for sysctl
 #endif
@@ -165,6 +169,26 @@ bool OSMemory::SetPermission(void *address, size_t size, MemoryPermission access
   }
 
   return ret == 0;
+}
+
+// Name an anonymous VMA so it shows up as "[lingyi-vector]" in /proc/self/maps.
+// PR_SET_VMA_ANON_NAME is available on Android via prctl(2) on kernels that
+// support it; bionic prctl.h may not define the constants, so define them here.
+// Naming the whole arena as a single VMA does not split the mapping.
+void OSMemory::SetVmaName(void *address, size_t size, const char *name) {
+#if defined(__ANDROID__) || defined(__linux__)
+#if !defined(PR_SET_VMA)
+#define PR_SET_VMA 0x53564d41
+#endif
+#if !defined(PR_SET_VMA_ANON_NAME)
+#define PR_SET_VMA_ANON_NAME 0
+#endif
+  prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, (unsigned long)address, (unsigned long)size, (unsigned long)name);
+#else
+  (void)address;
+  (void)size;
+  (void)name;
+#endif
 }
 
 void OSPrint::Print(const char *format, ...) {

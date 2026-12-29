@@ -72,6 +72,8 @@ public:
   static bool Release(void *address, size_t size);
 
   static bool SetPermission(void *address, size_t size, MemoryPermission access);
+
+  static void SetVmaName(void *address, size_t size, const char *name);
 };
 
 class OSPrint {

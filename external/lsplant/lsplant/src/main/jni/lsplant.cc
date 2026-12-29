@@ -11,6 +11,15 @@ module;
 #include <syscall.h>
 #include <unistd.h>
 
+#include <sys/prctl.h>
+
+#ifndef PR_SET_VMA
+#define PR_SET_VMA 0x53564d41
+#endif
+#ifndef PR_SET_VMA_ANON_NAME
+#define PR_SET_VMA_ANON_NAME 0
+#endif
+
 #include <array>
 #include <atomic>
 #include <bit>
@@ -573,7 +582,7 @@ std::pair<void *, void *> CreateDualMapping(int fd) {
 }
 
 void *AllocateMemoryFromMemfd() {
-    auto memfd = static_cast<int>(syscall(__NR_memfd_create, "", 0));
+    auto memfd = static_cast<int>(syscall(__NR_memfd_create, "lingyi-vector", 0));
     if (memfd < 0) [[unlikely]] {
         PLOGE("create memfd");
         return nullptr;
@@ -604,6 +613,9 @@ void *AllocateMemoryFromAshmem() {
         PLOGE("truncate ashmem");
         close(ashmem);
         return nullptr;
+    }
+    if (ioctl(ashmem, ASHMEM_SET_NAME, "lingyi-vector") < 0) [[unlikely]] {
+        PLOGE("set ashmem name");
     }
 
     auto [executable_memory, writable_memory] = CreateDualMapping(ashmem);
@@ -640,6 +652,8 @@ void *AllocateMemory() {
         PLOGE("mmap trampoline");
         return nullptr;
     }
+    prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, (unsigned long)memory, (unsigned long)kPageSize,
+          (unsigned long)"lingyi-vector");
     mmap_regions.emplace(memory);
     LOGV("memory allocated from mmap: %p", memory);
     return memory;
